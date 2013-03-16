@@ -42,26 +42,10 @@ final class AixPOSIX extends BaseNativePOSIX {
     AixPOSIX(String libraryName, LibCProvider libc, POSIXHandler handler) {
         super(libraryName, libc, handler);
     }
-    
-    private <T> T unimplementedNull() {
-        handler().unimplementedError(MethodName.getCallerMethodName());
-        return null;
-    }
-    
-    private int unimplementedInt() {
-        handler().unimplementedError(MethodName.getCallerMethodName());
-        return -1;
-    }
 
-    public FileStat allocateStat() { return unimplementedNull(); }
-    public FileStat fstat(FileDescriptor descriptor) { return unimplementedNull(); }
-    public FileStat fstat(int descriptor) { return unimplementedNull(); }
-    public int fstat(FileDescriptor descriptor, FileStat stat) { return unimplementedInt(); }
-    public int fstat(int fd, FileStat stat) { return unimplementedInt(); }
-    public FileStat stat(String path) { return unimplementedNull(); }
-    public int stat(String path, FileStat stat) { return unimplementedInt(); }
-    public FileStat lstat(String path) { return unimplementedNull(); }
-    public int lstat(String path, FileStat stat) { return unimplementedInt(); }
+    public FileStat allocateStat() { 
+        return new AixFileStat(this); 
+    }
     
     public long sysconf(Sysconf name) {
         return libc().sysconf(name);
