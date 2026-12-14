@@ -57,6 +57,11 @@ public abstract class BaseNativePOSIX extends NativePOSIX implements POSIX {
     public final Crypt crypt() {
         return crypt;
     }
+    
+    public int named_w32_pipe(String pipename, int[] fds) {
+        handler().unimplementedError(MethodName.getCallerMethodName());
+        return -1;
+    }
 
     POSIXHandler handler() {
         return handler;

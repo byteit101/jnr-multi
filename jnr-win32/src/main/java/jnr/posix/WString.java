@@ -4,7 +4,7 @@ import jnr.ffi.Memory;
 import jnr.ffi.Pointer;
 import jnr.ffi.mapper.ToNativeContext;
 import jnr.ffi.mapper.ToNativeConverter;
-import jnr.posix.util.WindowsHelpers;
+import jnr.win32.Win32Helpers;
 
 public final class WString {
     static final jnr.ffi.Runtime runtime = jnr.ffi.Runtime.getSystemRuntime();
@@ -12,7 +12,7 @@ public final class WString {
     private final byte[] bytes;
 
     WString(String string) {
-        bytes = WindowsHelpers.toWString(string);
+        bytes = Win32Helpers.toWString(string);
     }
 
     private WString(byte[] bytes) {
@@ -29,7 +29,7 @@ public final class WString {
                 path = "//?/UNC/" + path.substring(2);
             } else if (path.startsWith("\\\\")) {
                 path = "\\\\?\\UNC\\" + path.substring(2);
-            } else if (WindowsHelpers.isDriveLetterPath(path)) {
+            } else if (Win32Helpers.isDriveLetterPath(path)) {
                 if (path.contains("/")) {
                     path = "//?/" + path;
                 } else {
@@ -38,7 +38,7 @@ public final class WString {
             }
         }
 
-        return WindowsHelpers.toWPath(path);
+        return Win32Helpers.toWPath(path);
     }
 
     public static final ToNativeConverter<WString, Pointer> Converter = new ToNativeConverter<WString, Pointer>() {

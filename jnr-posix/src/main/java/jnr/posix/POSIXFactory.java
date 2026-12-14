@@ -1,9 +1,9 @@
 package jnr.posix;
 
-import jnr.ffi.Library;
 import jnr.ffi.LibraryLoader;
 import jnr.ffi.LibraryOption;
 import jnr.ffi.Struct;
+import jnr.ffi.Platform.OS;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -11,12 +11,15 @@ import java.util.HashMap;
 import jnr.ffi.mapper.FunctionMapper;
 import jnr.posix.util.DefaultPOSIXHandler;
 import jnr.posix.util.Platform;
+import jnr.win32.LibMSVCRT;
+import jnr.win32.LibWindowsAPI;
 
 import java.util.Map;
 
 public class POSIXFactory {
     // Weird inner-class resolution problem work-around FIXME: JRUBY-5889.  Someone fix JAFFL!
-    private static final Class<Struct> BOGUS_HACK = Struct.class;
+    @SuppressWarnings("unused")
+	private static final Class<Struct> BOGUS_HACK = Struct.class;
     public static final jnr.ffi.Platform NATIVE_PLATFORM = jnr.ffi.Platform.getNativePlatform();
     public static final String STANDARD_C_LIBRARY_NAME = NATIVE_PLATFORM.getStandardCLibraryName();
 
@@ -176,6 +179,20 @@ public class POSIXFactory {
     public static POSIX loadAixPOSIX(POSIXHandler handler) {
         return new AixPOSIX(DefaultLibCProvider.INSTANCE, handler);
     }
+
+    public static LibWindowsAPI getWindowsAPI() {
+    	if (NATIVE_PLATFORM.getOS() != OS.WINDOWS)
+    		return null;
+    	else
+    		return (LibWindowsAPI) DefaultLibCProvider.INSTANCE.getLibC();
+    }
+    
+    public static LibMSVCRT getMSVCRT() {
+    	if (NATIVE_PLATFORM.getOS() != OS.WINDOWS)
+    		return null;
+    	else
+    		return (LibMSVCRT) DefaultLibCProvider.INSTANCE.getLibC();
+    }
     
     private static String[] libraries() {
         switch (NATIVE_PLATFORM.getOS()) {
@@ -196,7 +213,7 @@ public class POSIXFactory {
                     : new String[] { "libc.a(shr_64.o)" };
             
             case WINDOWS:
-                return new String[] { "msvcrt", "kernel32" };
+                return new String[] { "msvcrt", "kernel32", "ntdll" };
 
             default:
                 return new String[] {STANDARD_C_LIBRARY_NAME};

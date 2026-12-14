@@ -6,9 +6,11 @@ import jnr.constants.platform.Errno;
 import jnr.constants.platform.WaitFlags;
 import static jnr.constants.platform.Errno.*;
 import static jnr.constants.platform.windows.LastError.*;
+import static jnr.win32.constants.WindowsAPI.*;
 
 import jnr.ffi.LastError;
 import jnr.ffi.Pointer;
+import jnr.ffi.Struct.AsciiString;
 import jnr.ffi.byref.IntByReference;
 import jnr.ffi.mapper.FromNativeContext;
 
@@ -25,6 +27,7 @@ import jnr.posix.windows.CommonFileInformation;
 import jnr.posix.windows.WindowsByHandleFileInformation;
 import jnr.posix.windows.WindowsFileInformation;
 import jnr.posix.windows.WindowsFindData;
+import jnr.win32.Win32Helpers;
 
 final public class WindowsPOSIX extends BaseNativePOSIX {
     private final static int FILE_TYPE_CHAR = 0x0002;
@@ -447,22 +450,6 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
 
 
 
-    private static final int GENERIC_ALL = 0x10000000;
-    private static final int GENERIC_READ = 0x80000000;
-    private static final int GENERIC_WRITE = 0x40000000;
-    private static final int GENERIC_EXECUTE = 0x2000000;
-
-    private static final int FILE_SHARE_DELETE = 0x00000004;
-    private static final int FILE_SHARE_READ =  0x00000001;
-    private static final int FILE_SHARE_WRITE =  0x00000002;
-
-    private static final int CREATE_ALWAYS = 2;
-    private static final int CREATE_NEW = 1;
-    private static final int OPEN_ALWAYS = 4;
-    private static final int OPEN_EXISTING = 3;
-    private static final int TRUNCATE_EXISTING = 5;
-
-    public static final int FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
 
     @Override
     public int utimes(String path, long[] atimeval, long[] mtimeval) {
@@ -499,7 +486,7 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
     }
 
     private int setFileTime(String path, FileTime aTime, FileTime mTime) {
-        byte[] wpath = WindowsHelpers.toWPath(path);
+        byte[] wpath = Win32Helpers.toWPath(path);
         HANDLE handle = wlibc().CreateFileW(wpath, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
                 null, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, 0);
         if (!handle.isValid()) {
@@ -555,14 +542,14 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
             handler.unimplementedError("waitpid");
         }
 
-        HANDLE h = wlibc().OpenProcess(WindowsLibC.PROCESS_QUERY_INFORMATION, 0, pid);
+        HANDLE h = wlibc().OpenProcess(PROCESS_QUERY_INFORMATION, 0, pid);
         if (h == null) {
             return -1; // TODO: Throw exception
         }
 
         // Block
         if ((flags & WaitFlags.WNOHANG.intValue()) != 0) {
-            wlibc().WaitForSingleObject(h, WindowsLibC.INFINITE);
+            wlibc().WaitForSingleObject(h, INFINITE);
         }
 
         IntByReference exitCode = new IntByReference();
@@ -672,9 +659,6 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
         return res;
     }
     
-    // FIXME: Should this and other fields be part of constantine/jnr-constants?
-    static final int FILE_ATTRIBUTE_READONLY = 1;
-    static final int INVALID_FILE_ATTRIBUTES = -1;
     
     /**
      * The logic here is a bit strange and this copies MRI (Ruby) which may not be language
@@ -745,6 +729,62 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
         // TODO (nirvdrum 06-May-15) Maybe not hard-code the psize value. But figure out a sensible way to handle textmode.
         return ((WindowsLibC) libc())._pipe(fds, 512, 0);
     }
+
+	 public int named_w32_pipe(String pipename, int[] fds) {
+	        System.out.println("Starting Named");
+	        WindowsSecurityAttributes secAttributes = new WindowsSecurityAttributes(getRuntime());
+	        // Note: CRuby has inheritHandle = false, the oppsite of the default secAttributes
+
+	        // Open the "server" side (read)
+	        // AsciiString astr = new AsciiString(pipename.length());
+	        // astr.set(pipename);
+	        HANDLE handle_read = wlibc().CreateNamedPipeA(
+	            pipename,
+	            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED, 
+	            PIPE_WAIT, 2,
+	            65536, 65536, 0, 
+	            secAttributes);
+	        if (!handle_read.isValid())
+	        {
+	            int error = errno();
+	        System.out.println("ERRNO Named read " + error);
+//	            handler.error(mapErrorToErrno(error), "pipe", pipename);
+	            return -1;
+	        }
+//	        if (fds[0] == 682)
+//	        {
+//	            System.out.println("fastskip Named======");
+//	            int rd = wlibc()._open_osfhandle(handle_read, 0);/wlibc().FOPEN | wlibc().FNOINTERIT | wlibc().FPIPE);
+//	            
+//	            System.out.println("ret Named");
+//	            fds[0] = rd;
+//	            fds[1] = -1;
+//	            return 0;
+//	        }
+	        System.out.println("second Named");
+	        // Open the "client" side (write)
+	        HANDLE handle_write = wlibc().CreateFileW(
+	            Win32Helpers.toWPath(pipename),
+	            GENERIC_READ | GENERIC_WRITE, 0, 
+	            WindowsSecurityAttributes.getMemory(secAttributes),
+	            OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
+	        if (!handle_write.isValid())
+	        {
+	            int error = errno();
+	            System.out.println("ERRNO Second named read " + error);
+//	            handler.error(mapErrorToErrno(error), "pipe", pipename);
+	            wlibc().CloseHandle(handle_read);
+	            return -1;
+	        }
+	        System.out.println("naooubg Named");
+	        int rd = wlibc()._open_osfhandle(handle_read, 0);//wlibc().RD //wlibc().FOPEN | wlibc().FNOINTERIT | wlibc().FPIPE);
+	        int wr = wlibc()._open_osfhandle(handle_write, 0);//wlibc().FOPEN | wlibc().FNOINTERIT | wlibc().FPIPE);
+	        
+	        System.out.println("ret Named");
+	        fds[0] = rd;
+	        fds[1] = wr;
+	        return 0;
+	    }
 
     public int truncate(CharSequence path, long length) {
         // Windows doesn't have a native truncate() equivalent, but it does have a native ftruncate() equivalent.
@@ -835,7 +875,7 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
             WindowsLibC libc = (WindowsLibC) libc();
             HANDLE handle = child.getProcess();
             
-            libc.WaitForSingleObject(handle, WindowsLibC.INFINITE);
+            libc.WaitForSingleObject(handle, INFINITE);
             libc.GetExitCodeProcess(handle, exitCode);
             libc.CloseHandle(handle);
             System.exit(exitCode.getValue());
@@ -843,16 +883,18 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
 
         return child.getPid();
     }
+    
+    public int errno() {
+    	return LastError.getLastError(getRuntime());
+    }
 
-    private static Errno mapErrorToErrno(int error) {
+    public static Errno mapErrorToErrno(int error) {
         Errno errno = errorToErrnoMapper.get(error);
         if (errno == null) {
             errno = __UNKNOWN_CONSTANT__;
         }
         return errno;
     }
-
-    private static final int STARTF_USESTDHANDLES = 0x00000100;
     
     // Used by spawn and aspawn (Note: See fixme below...envp not hooked up yet)
     private WindowsChildRecord createProcess(String callingMethodName, String command, String program, 
@@ -871,20 +913,20 @@ final public class WindowsPOSIX extends BaseNativePOSIX {
         
         startupInfo.setFlags(STARTF_USESTDHANDLES);
         startupInfo.setStandardInput(input != null ? input :
-                wlibc().GetStdHandle(WindowsLibC.STD_INPUT_HANDLE));
+                wlibc().GetStdHandle(STD_INPUT_HANDLE));
         startupInfo.setStandardOutput(output != null ? output :
-                wlibc().GetStdHandle(WindowsLibC.STD_OUTPUT_HANDLE));
+                wlibc().GetStdHandle(STD_OUTPUT_HANDLE));
         startupInfo.setStandardError(error != null ? input :
-                wlibc().GetStdHandle(WindowsLibC.STD_ERROR_HANDLE));
+                wlibc().GetStdHandle(STD_ERROR_HANDLE));
         
-        int creationFlags = WindowsLibC.NORMAL_PRIORITY_CLASS | WindowsLibC.CREATE_UNICODE_ENVIRONMENT;
+        int creationFlags = NORMAL_PRIORITY_CLASS | CREATE_UNICODE_ENVIRONMENT;
         WindowsProcessInformation processInformation = new WindowsProcessInformation(getRuntime());
 
         // FIXME: Convert envp into useful wideEnv
         Pointer wideEnv = null;
-        byte[] programW = WindowsHelpers.toWString(program);
-        byte[] cwd = WindowsHelpers.toWString(WindowsHelpers.escapePath(handler.getCurrentWorkingDirectory().toString()) +"\\");
-        ByteBuffer commandW = ByteBuffer.wrap(WindowsHelpers.toWString(command));
+        byte[] programW = Win32Helpers.toWString(program);
+        byte[] cwd = Win32Helpers.toWString(WindowsHelpers.escapePath(handler.getCurrentWorkingDirectory().toString()) +"\\");
+        ByteBuffer commandW = ByteBuffer.wrap(Win32Helpers.toWString(command));
         boolean returnValue = wlibc().CreateProcessW(programW, commandW, 
                 securityAttributes, securityAttributes, 
                 securityAttributes.getInheritHandle() ? 1: 0, creationFlags, wideEnv, cwd, 

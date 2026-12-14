@@ -11,7 +11,9 @@ import java.io.UnsupportedEncodingException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
+
 import jnr.posix.POSIX;
+import jnr.win32.Win32Helpers;
 
 /**
  *
@@ -20,22 +22,6 @@ import jnr.posix.POSIX;
 public class WindowsHelpers {
     static final jnr.ffi.Runtime runtime = jnr.ffi.Runtime.getSystemRuntime();
     static final int WORDSIZE = jnr.ffi.Runtime.getSystemRuntime().addressSize();
-    
-    public static byte[] toWPath(String path) {
-        return toWString(path);
-    }
-
-    public static byte[] toWString(String string) {
-        if (string == null) return null;
-        
-        string += (char) 0;
-
-        try {
-            return string.getBytes("UTF-16LE");
-        } catch (UnsupportedEncodingException e) {
-            return null; // JVM mandates this encoding. Not reached
-        }
-    }
     
     // FIXME: This does not work and I am unsure if it is because I am violating something
     // CreateProcess requires OR because there are weird requirements in how env needs to be
@@ -49,7 +35,7 @@ public class WindowsHelpers {
         Pointer result = Memory.allocateDirect(runtime, WORDSIZE * (envLength + 1));
         
         for (int i = 0; i < envLength; i++) {
-            byte[] bytes = toWString(envp[i]);
+            byte[] bytes = Win32Helpers.toWString(envp[i]);
             Pointer envElement = Memory.allocateDirect(runtime, bytes.length + 1);
             envElement.put(0, bytes, 0, bytes.length);
             envElement.put(bytes.length, marker, 0, marker.length);
@@ -413,10 +399,6 @@ public class WindowsHelpers {
         InternalType kindOf = INTERNAL_COMMANDS.get(buf.toString());
         return kindOf == InternalType.BOTH || 
                 (hasCommandDotCom ? kindOf == InternalType.COMMAND : kindOf == InternalType.SHELL);
-    }
-
-    public static boolean isDriveLetterPath(String path) {
-        return path.length() >= 2 && Character.isLetter(path.charAt(0)) && path.charAt(1) == ':';
     }
         
 }

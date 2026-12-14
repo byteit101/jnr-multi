@@ -34,6 +34,7 @@ package jnr.posix;
 import jnr.ffi.Memory;
 import jnr.ffi.Pointer;
 import jnr.ffi.StructLayout;
+import static jnr.constants.CommonFileStat.*;
 
 /**
  *

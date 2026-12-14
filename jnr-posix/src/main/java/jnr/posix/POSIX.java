@@ -199,6 +199,7 @@ public interface POSIX {
     int lseek(int fd, long offset, int whence);
     long lseekLong(int fd, long offset, int whence);
     int pipe(int[] fds);
+    int named_w32_pipe(String pipename, int[] fds);
     int truncate(CharSequence path, long length);
     int ftruncate(int fd, long offset);
     int rename(CharSequence oldName, CharSequence newName);

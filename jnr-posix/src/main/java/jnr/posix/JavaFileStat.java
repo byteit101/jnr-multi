@@ -1,5 +1,8 @@
 package jnr.posix;
 
+
+import static jnr.constants.CommonFileStat.*;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;

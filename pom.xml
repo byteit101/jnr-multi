@@ -4,7 +4,7 @@
 
   <groupId>com.github.jnr</groupId>
   <artifactId>jnr-parent</artifactId>
-  <version>0.0.5-SNAPSHOT</version>
+  <version>0.0.6-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>Parent POM for JNR projects</name>
   <description>jnr-parent encapsulates common build configurations for all jnr-* projects.</description>
@@ -48,7 +48,115 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <maven.compiler.release>8</maven.compiler.release>
     <jnr.test.toolchain>${java.specification.version}</jnr.test.toolchain>
+	
+    <asm.version>9.11.1</asm.version>
+    <junit.version>5.14.4</junit.version>
+    <jffi.version>1.4.7</jffi.version>
   </properties>
+  
+  <dependencyManagement>
+  
+    <dependencies>
+    <dependency>
+      <groupId>com.github.jnr</groupId>
+      <artifactId>jnr-ffi</artifactId>
+      <version>2.3.7</version>
+    </dependency>
+
+	<!-- Our Versiosn -->
+		<dependency>
+			<groupId>com.github.jnr</groupId>
+			<artifactId>jnr-posix</artifactId>
+  			<version>3.2.10-SNAPSHOT</version>
+		</dependency>
+		<dependency>
+			<groupId>com.github.jnr</groupId>
+			<artifactId>jnr-enxio</artifactId>
+  			<version>0.33.7-SNAPSHOT</version>
+		</dependency>
+		<dependency>
+			<groupId>com.github.jnr</groupId>
+			<artifactId>jnr-win32</artifactId>
+  			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
+		<dependency>
+			<groupId>com.github.jnr</groupId>
+			<artifactId>jnr-constants</artifactId>
+  			<version>0.11.5-SNAPSHOT</version>
+		</dependency>
+		
+    <dependency>
+      <groupId>com.github.jnr</groupId>
+      <artifactId>jnr-a64asm</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+    <dependency>
+      <groupId>com.github.jnr</groupId>
+      <artifactId>jnr-x86asm</artifactId>
+      <version>1.0.2</version>
+    </dependency>
+	
+	
+    <dependency>
+      <groupId>com.github.jnr</groupId>
+      <artifactId>jffi</artifactId>
+      <version>${jffi.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.github.jnr</groupId>
+      <artifactId>jffi</artifactId>
+      <version>${jffi.version}</version>
+      <classifier>native</classifier>
+    </dependency>
+	
+	
+	<!-- External dependencies -->
+		
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.13.2</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-engine</artifactId>
+      <version>${junit.version}</version>
+    </dependency>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+		<version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+	  
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-commons</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-analysis</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-tree</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-util</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <build>
     <pluginManagement>
@@ -79,9 +187,9 @@
             <environmentVariables>
               <JDK_JAVA_OPTIONS>--add-modules java.scripting --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.base/java.io=ALL-UNNAMED</JDK_JAVA_OPTIONS>
             </environmentVariables>
-            <jdkToolchain>
+            <!--<jdkToolchain>
               <version>${jnr.test.toolchain}</version>
-            </jdkToolchain>
+            </jdkToolchain>-->
           </configuration>
         </plugin>
 
@@ -145,8 +253,32 @@
             <goals>deploy</goals>
           </configuration>
         </plugin>
+        
+	      <plugin>
+	        <groupId>org.apache.maven.plugins</groupId>
+	        <artifactId>maven-jar-plugin</artifactId>
+	        <version>3.5.1</version>
+	      </plugin>
+		  
+				<plugin>
+					<artifactId>maven-clean-plugin</artifactId>
+					<version>3.5.0</version>
+				</plugin>
+				<plugin>
+					<artifactId>maven-resources-plugin</artifactId>
+					<version>3.5.0</version>
+				</plugin>
+				<plugin>
+					<artifactId>maven-install-plugin</artifactId>
+					<version>3.2.0</version>
+				</plugin>
+				<plugin>
+					<artifactId>maven-deploy-plugin</artifactId>
+					<version>3.1.2</version>
+				</plugin>
       </plugins>
     </pluginManagement>
+	
 
     <plugins>
       <plugin>
@@ -178,4 +310,10 @@
     </profile>
   </profiles>
 
+  <modules>
+  	<module>jnr-constants</module>
+  	<module>jnr-enxio</module>
+  	<module>jnr-posix</module>
+  	<module>jnr-win32</module>
+  </modules>
 </project>

@@ -4,6 +4,7 @@ package jnr.posix;
 import jnr.constants.platform.Fcntl;
 import jnr.constants.platform.Sysconf;
 import jnr.ffi.Pointer;
+import jnr.posix.util.MethodName;
 import jnr.posix.util.ProcessMaker;
 
 import java.io.FileDescriptor;
@@ -572,6 +573,10 @@ final class LazyPOSIX implements POSIX {
 
     public int pipe(int[] fds) {
         return posix().pipe(fds);
+    }
+
+    public int named_w32_pipe(String pipename, int[] fds) {
+        return posix().named_w32_pipe(pipename, fds);
     }
 
     public int socketpair(int domain, int type, int protocol, int[] fds) {

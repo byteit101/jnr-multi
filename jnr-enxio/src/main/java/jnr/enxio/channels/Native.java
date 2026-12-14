@@ -19,7 +19,6 @@
 package jnr.enxio.channels;
 
 import jnr.constants.platform.Errno;
-import jnr.enxio.channels.WinLibCAdapter.LibMSVCRT;
 import jnr.ffi.*;
 import jnr.ffi.Platform.OS;
 import jnr.ffi.Runtime;
@@ -32,6 +31,7 @@ import jnr.ffi.types.size_t;
 import jnr.ffi.types.ssize_t;
 import jnr.ffi.Platform;
 import jnr.ffi.types.u_int64_t;
+import jnr.win32.LibMSVCRT;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

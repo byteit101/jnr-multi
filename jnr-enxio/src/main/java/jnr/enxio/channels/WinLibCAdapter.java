@@ -22,12 +22,8 @@ import jnr.enxio.channels.Native.LibC;
 import jnr.enxio.channels.Native.Timespec;
 import jnr.ffi.Pointer;
 import jnr.ffi.Runtime;
-import jnr.ffi.annotations.IgnoreError;
-import jnr.ffi.annotations.In;
-import jnr.ffi.annotations.Out;
 import jnr.ffi.provider.LoadedLibrary;
-import jnr.ffi.types.size_t;
-import jnr.ffi.types.ssize_t;
+import jnr.win32.LibMSVCRT;
 
 /**
  * MSVCRT.DLL only supports some LibC functions, but the symbols are different.
@@ -35,32 +31,6 @@ import jnr.ffi.types.ssize_t;
  */
 public final class WinLibCAdapter implements LibC, LoadedLibrary {
 
-    public static interface LibMSVCRT {
-
-        public int _close(int fd);
-        public @ssize_t int _read(int fd, @Out ByteBuffer data, @size_t long size);
-        public @ssize_t int _read(int fd, @Out byte[] data, @size_t long size);
-        public @ssize_t int _write(int fd, @In ByteBuffer data, @size_t long size);
-        public @ssize_t int _write(int fd, @In byte[] data, @size_t long size);
-        public int _pipe(@Out int[] fds);
-
-        @IgnoreError String _strerror(int error);
-
-        // These functions don't exist:
-
-        //public int shutdown(int s, int how);
-        //public int fcntl(int fd, int cmd, int data);
-        //public int poll(@In @Out ByteBuffer pfds, int nfds, int timeout);
-        //public int poll(@In @Out Pointer pfds, int nfds, int timeout);
-        //public int kqueue();
-        //public int kevent(int kq, @In ByteBuffer changebuf, int nchanges,
-        //                  @Out ByteBuffer eventbuf, int nevents,
-        //                  @In @Transient Timespec timeout);
-        //public int kevent(int kq,
-        //                  @In Pointer changebuf, int nchanges,
-        //                  @Out Pointer eventbuf, int nevents,
-        //                  @In @Transient Timespec timeout);
-    }
 
     private LibMSVCRT win;
     public WinLibCAdapter(LibMSVCRT winlibc) { this.win = winlibc; }
@@ -71,7 +41,7 @@ public final class WinLibCAdapter implements LibC, LoadedLibrary {
     @Override public int write(int fd, ByteBuffer data, long size) { return win._write(fd, data, size); }
     @Override public int write(int fd, byte[] data, long size) { return win._write(fd, data, size); }
     @Override public int pipe(int[] fds) { return win._pipe(fds); }
-    @Override public String strerror(int error) { return win._strerror(error); }
+    @Override public String strerror(int error) { return win.strerror(error); }
 
     @Override
     public Runtime getRuntime() {

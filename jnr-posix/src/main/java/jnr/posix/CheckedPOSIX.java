@@ -578,6 +578,10 @@ final class CheckedPOSIX implements POSIX {
     public int pipe(int[] fds) {
         try {return posix.pipe(fds); } catch (UnsatisfiedLinkError ule) { return unimplementedInt(); }
     }
+    
+    public int named_w32_pipe(String pipename, int[] fds) {
+        try {return posix.named_w32_pipe(pipename, fds); } catch (UnsatisfiedLinkError ule) { ule.printStackTrace(); return unimplementedInt(); }
+    }
 
     public int socketpair(int domain, int type, int protocol, int[] fds) {
         try {return posix.socketpair(domain, type, protocol, fds); } catch (UnsatisfiedLinkError ule) { return unimplementedInt(); }

@@ -2,6 +2,9 @@ package jnr.posix;
 
 import jnr.posix.util.WindowsHelpers;
 import jnr.posix.windows.CommonFileInformation;
+import jnr.win32.Win32Helpers;
+
+import static jnr.constants.CommonFileStat.*;
 
 public class WindowsRawFileStat extends AbstractJavaFileStat implements NanosecondFileStat {
     private int st_atime;
@@ -24,7 +27,7 @@ public class WindowsRawFileStat extends AbstractJavaFileStat implements Nanoseco
         st_mode = fileInfo.getMode(path);
         setup(fileInfo);
 
-        if (WindowsHelpers.isDriveLetterPath(path)) {
+        if (Win32Helpers.isDriveLetterPath(path)) {
             int letterAsNumber = Character.toUpperCase(path.charAt(0)) - 'A';
             st_rdev = letterAsNumber;
             st_dev = letterAsNumber;

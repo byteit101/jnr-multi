@@ -9,7 +9,7 @@ import jnr.posix.util.JavaLangProcessMaker;
 import jnr.posix.util.MethodName;
 import jnr.posix.util.Platform;
 import jnr.posix.util.ProcessMaker;
-import jnr.posix.util.SunMiscSignal;
+// import jnr.posix.util.SunMiscSignal;
 
 import java.io.*;
 import java.nio.ByteBuffer;
@@ -271,7 +271,9 @@ final class JavaPOSIX implements POSIX {
     }
 
     public SignalHandler signal(Signal sig, SignalHandler handler) {
-        return SunMiscSignal.signal(sig, handler);
+        this.handler.unimplementedError("signal");
+
+        return null;
     }
 
     public int raise(int sig) {
@@ -728,6 +730,10 @@ final class JavaPOSIX implements POSIX {
     public int pipe(int[] fds) {
         handler.unimplementedError("pipe");
 
+        return -1;
+    }
+    public int named_w32_pipe(String pipename, int[] fds) {
+        handler.unimplementedError("Java named_232_pipe");
         return -1;
     }
 
